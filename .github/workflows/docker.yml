@@ -17,25 +17,34 @@ on:
   workflow_dispatch:
 
 jobs:
-  #matrix-build:
-  #  name: Generate job matrix
-  #  runs-on: ubuntu-latest
-  #  outputs:
-  #    matrix: ${{ steps.set-matrix.outputs.matrix }}
-  #  steps:
-  #    - uses: iwf-web/docker-base-image-version-ci-matrix-action@v1
-  #      id: set-matrix
-  #      with:
-  #        base-image: verdaccio/verdaccio
-  #    - id: set-matrix
-  #      run: echo "matrix={\"include\":[{\"project\":\"foo\",\"config\":\"Debug\"},{\"project\":\"bar\",\"config\":\"Release\"}]}" >> $GITHUB_OUTPUT
+  # The newest release of each of the last two majors: dev follows the newest through `latest`,
+  # prod pins the previous major's tag. Names stay the same when a new major arrives, so the
+  # required checks do too.
+  versions:
+    name: Resolve Verdaccio versions
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.resolve.outputs.matrix }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Resolve the newest release per major
+        id: resolve
+        run: |
+          set -euo pipefail
+          matrix=$(.github/scripts/docker-hub-tags.sh verdaccio/verdaccio | jq -c '[.[] | .version | select(. != null and test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))] | group_by(split(".")[0] | tonumber) | map(max_by(split(".") | map(tonumber))) | sort_by(split(".") | map(tonumber)) | reverse | .[0:2] | to_entries | map({line: (if .key == 0 then "newest" else "previous" end), version: .value, latest: (.key == 0)})')
+          echo "$matrix" | jq .
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   build:
-    name: Build and Push Docker Image
-    #needs: matrix-build
+    name: Build ${{ matrix.line }} major
+    needs: versions
     runs-on: ubuntu-latest
-    #strategy:
-    #  matrix: ${{ fromJSON(needs.matrix-build.outputs.matrix) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.versions.outputs.matrix) }}
 
     env:
       dockerhub_token: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -48,8 +57,6 @@ jobs:
       id-token: write
 
     steps:
-      #- run: echo "Matrix - Project ${{ matrix.project }}, Config ${{ matrix.config }}"
-
       - name: Checkout
         uses: actions/checkout@v7
 
@@ -72,31 +79,20 @@ jobs:
           username: ${{ vars.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      # Extract metadata (tags, labels) for Docker
-      # Discover the newest verdaccio/verdaccio release (e.g. 6.7.4). The script
-      # only tells us *which* version is latest; metadata-action below expands
-      # it into the 6.7.4 / 6.7 / 6 / latest tag cascade.
-      - name: Resolve base image version
-        id: base
-        run: |
-          set -euo pipefail
-          version=$(.github/scripts/docker-hub-tags.sh --latest verdaccio/verdaccio | jq -r '.version')
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
       # Extract metadata (tags, labels, annotations) for Docker. Feeding the
       # resolved base version as the semver source produces the rolling
-      # major/minor/patch tags plus :latest, all pinned to that version.
+      # major/minor/patch tags; only the newest major also gets :latest.
       - name: Extract Docker metadata
         uses: docker/metadata-action@v6
         id: meta
         with:
           images: ${{ vars.IMAGE_NAME }}
           flavor: |
-            latest=true
+            latest=${{ matrix.latest }}
           tags: |
-            type=semver,pattern={{version}},value=${{ steps.base.outputs.version }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ steps.base.outputs.version }}
-            type=semver,pattern={{major}},value=${{ steps.base.outputs.version }}
+            type=semver,pattern={{version}},value=${{ matrix.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ matrix.version }}
+            type=semver,pattern={{major}},value=${{ matrix.version }}
 
       # Build and push Docker image with Buildx (don't push on PR)
       - name: Build and Push Docker image
@@ -107,14 +103,14 @@ jobs:
           platforms: linux/amd64,linux/arm64 # same as base image
           pull: true
           build-args: |
-            VERDACCIO_VERSION=${{ steps.base.outputs.version }}
+            VERDACCIO_VERSION=${{ matrix.version }}
           push: ${{ github.event_name != 'pull_request' && vars.DOCKERHUB_USERNAME != '' && env.dockerhub_token != '' }}
           sbom: true # provenance is already at =max by default on public repos
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           annotations: ${{ steps.meta.outputs.annotations }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.line }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.line }}
 
       # Sign the resulting Docker image digest except on PRs.
       # This will only write to the public Rekor transparency log when the Docker

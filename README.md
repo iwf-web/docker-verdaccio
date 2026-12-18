@@ -54,6 +54,8 @@ If available from the registry:
 docker pull iwfwebsolutions/verdaccio:latest
 ```
 
+Every Monday the image is built for the newest release of each of Verdaccio's last two majors, with the tags `7.2.0`, `7.2`, `7` and `6.11.5`, `6.11`, `6` (for example). `latest` follows the newest major, so a system that pins a major uses its tag, such as `6`.
+
 ### Usage
 
 #### Starting the Service
