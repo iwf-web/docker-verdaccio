@@ -150,7 +150,8 @@ tags_of() {
 # Highest version-like tag in a group (used to rank groups). Non-numeric tags
 # like 'latest' or 'nightly' are ignored here; a group with none ranks lowest.
 rep_version() {
-  tags_of "$1" | grep -E '^v?[0-9]+(\.[0-9]+)*$' | sort -V | tail -1
+  # An image can carry only non-version tags (e.g. a fix branch); grep then finds nothing.
+  tags_of "$1" | { grep -E '^v?[0-9]+(\.[0-9]+)*$' || true; } | sort -V | tail -1
 }
 
 # One group as a JSON object: {digest, version, tags[]}. Tags are version-sorted
