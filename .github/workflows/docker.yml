@@ -4,7 +4,6 @@ on:
   schedule:
     - cron: '30 9 * * 1' # Mondays 09:30 UTC
   push:
-    # Publish latest or develop branch as prerelease.
     branches: [ main ]
     # Publish semver tags as releases.
     tags: [ '*.*.*' ]
@@ -13,7 +12,7 @@ on:
       - .github/workflows/docker.yml
       - 'src/**'
   pull_request:
-    branches: [ main, develop ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:

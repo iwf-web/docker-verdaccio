@@ -66,6 +66,6 @@ The `bin/build-ci.sh` script handles:
 ## Branching Strategy
 
 According to the contributing guidelines:
-- Base new features off the `develop` branch
+- Base new features off the `main` branch
 - Bug fixes should target the oldest affected release line
 - Use descriptive branch names and separate unrelated changes

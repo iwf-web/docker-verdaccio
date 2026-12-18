@@ -5,7 +5,6 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    target-branch: develop
     labels:
       - "dependabot :robot:"
     commit-message:
@@ -23,7 +22,6 @@ updates:
 
   - package-ecosystem: devcontainers
     directory: /
-    target-branch: develop
     labels:
       - "dependabot :robot:"
     commit-message:
@@ -45,7 +43,6 @@ updates:
     directories:
       - /
       - /src
-    target-branch: develop
     labels:
       - "dependabot :robot:"
     commit-message:
