@@ -36,6 +36,7 @@ store:
   # https://github.com/verdaccio/monorepo/tree/main/plugins/aws-s3-storage
   aws-s3-storage:
     bucket: AWS_S3_BUCKET
+    dynamoTableName: none # required from plugin 12 on; none keeps the registry database in the bucket
     #keyPrefix: S3_KEY_PREFIX # optional, has the effect of nesting all files in a subdirectory
     region: AWS_DEFAULT_REGION # optional, will use aws s3's default behavior if not specified
     endpoint: AWS_S3_ENDPOINT # optional, will use aws s3's default behavior if not specified
