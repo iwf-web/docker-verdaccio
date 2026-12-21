@@ -4,8 +4,9 @@
 * @D3strukt0r
 
 # What Dependabot updates: the bot in @iwf-web/CI approves those pull requests, and its approval has to count.
-/.github/workflows/ @D3strukt0r @iwf-web/CI
-/.devcontainer/ @D3strukt0r @iwf-web/CI
-/compose.build.yml @D3strukt0r @iwf-web/CI
-/compose.yml @D3strukt0r @iwf-web/CI
-/src/Dockerfile @D3strukt0r @iwf-web/CI
+# Only the bot owns them, so an update merged automatically asks no person; one that waits asks the `*` owner.
+/.github/workflows/ @iwf-web/CI
+/.devcontainer/ @iwf-web/CI
+/compose.build.yml @iwf-web/CI
+/compose.yml @iwf-web/CI
+/src/Dockerfile @iwf-web/CI
