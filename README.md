@@ -116,6 +116,7 @@ This setup uses GitLab authentication against `https://git.iwf.io`. Users can au
 
 - **Development**: Uses MinIO (S3-compatible) running locally
 - **Production**: Configured for AWS S3 storage with environment variables
+- **Plugin**: `verdaccio-aws-s3-storage` 12 on Verdaccio 7 and later, 10 on Verdaccio 6 (12 needs Node 24, which only Verdaccio 7's image has)
 
 ## Running the tests
 
